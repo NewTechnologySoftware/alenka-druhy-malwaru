@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Druhy malwaru - Interaktivní výuka</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* --- Obecné styly a pozadí --- */
+        :root {
+            --primary-color: #007bff; /* Modrá */
+            --secondary-color: #6c757d; /* Šedá */
+            --success-color: #28a745; /* Zelená */
+            --danger-color: #dc3545; /* Červená */
+            --folder-bg: #ffe0b2; /* Světle oranžová pro složky */
+            --text-color: #343a40;
+            --bg-color: #f8f9fa;
+            --shadow-color: rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 1px 1px 2px var(--shadow-color);
+        }
+
+        /* --- Styly pro hlavní mřížku se složkami --- */
+        #folder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 40px;
+            width: 90%;
+            max-width: 1200px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+
+        .folder-item {
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            padding: 15px;
+            border-radius: 8px;
+            user-select: none;
+        }
+
+        .folder-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .folder-icon {
+            width: 80px;
+            height: 80px;
+            background-color: var(--folder-bg);
+            border: 1px solid #ffcc80;
+            border-radius: 6px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #ff9800;
+        }
+
+        .folder-name {
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        /* --- Styly pro hlavní overlay a modální okna --- */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; /* Hlavní overlay */
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            text-align: center;
+            z-index: 1001; 
+        }
+        
+        #simulation-area {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            z-index: 1; 
+        }
+
+        .device {
+            background-color: #333;
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .phone {
+            width: 350px;
+            height: 650px;
+        }
+
+        .pc {
+            width: 700px;
+            height: 500px;
+            border-radius: 5px;
+            padding: 0;
+        }
+
+        .screen {
+            background-color: #fff;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative; /* Důležité: Kontejner pro modály v zařízení */
+        }
+        
+        .pc > .screen {
+            border-radius: 0;
+        }
+        
+        /* EXPLOIT ÚPRAVY: Wrapper pro 2 zařízení */
+        #device-wrapper {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        /* --- Styly pro legendu --- */
+        #legend {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            max-width: 300px;
+            font-size: 0.9em;
+            position: sticky;
+            top: 20px;
+            z-index: 10; 
+        }
+
+        /* --- Komponenty pro Android simulaci --- */
+        .android-home {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 15px;
+            box-sizing: border-box;
+            /* Fiktivní pozadí */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23e8f5e9"/><circle cx="50" cy="50" r="30" fill="%237cb342"/><path d="M40 70 L60 70 L50 90 Z" fill="%237cb342"/><rect x="45" y="65" width="10" height="5" fill="%23388e3c"/></svg>');
+            background-repeat: repeat;
+        }
+        
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding-top: 20px;
+        }
+
+        .app-icon {
+            text-align: center;
+            cursor: pointer;
+            color: #333;
+            font-size: 12px;
+        }
+
+        .app-icon i {
+            font-size: 35px;
+            margin-bottom: 5px;
+            display: block;
+            padding: 5px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Fiktivní ikony (Používám Font Awesome pro zjednodušení) */
+        .icon-settings { color: #8e8e93; }
+        .icon-gallery { color: #f2a600; }
+        .icon-google { color: #4285f4; }
+        .icon-avast { color: #ff9800; }
+        .icon-apkvera { color: var(--danger-color); }
+        .icon-gmail { color: #ea4335; }
+        .icon-chrome { color: #4285f4; }
+        
+        .android-navbar {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 0 0 10px 10px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: #333;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* --- Komponenty pro Windows simulaci --- */
+        .windows-desktop {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-color: #0078d4; /* Standardní modrá pro Win */
+            position: relative;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .windows-taskbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            box-sizing: border-box;
+            z-index: 5;
+        }
+
+        .taskbar-icon {
+            cursor: pointer;
+            margin-right: 15px;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .desktop-icon {
+            text-align: center;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            font-size: 12px;
+            width: 120px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .desktop-icon i {
+            font-size: 40px;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        /* --- Obecné styly pro zobrazení obsahu (Nastavení, Aplikace, atd.) --- */
+        .app-content {
+            background: white;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .setting-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-list {
+            margin-top: 15px;
+        }
+        
+        .app-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        /* Tlačítka */
+        .btn {
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-success {
+             background-color: var(--success-color);
+            color: white;
+        }
+
+        /* Toggle switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--success-color);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--success-color);
+        }
+
+        input:disabled + .slider {
+            background-color: #ccc;
+        }
+
+        input:disabled + .slider:before {
+            transform: translateX(0);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        .spinner-white {
+             border-top: 5px solid white;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* --- Styly pro Adware simulaci --- */
+        .ad-modal {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            border: 2px solid var(--danger-color);
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 0 15px var(--danger-color);
+            resize: both;
+            overflow: auto;
+            min-width: 150px;
+            min-height: 80px;
+            z-index: 90;
+        }
+        
+        .ad-close-btn {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* --- Styly pro Ransomware simulaci (Zámeček) --- */
+        .locked-icon {
+            /* ZMENŠENÍ IKONY ZÁMKU (V13) */
+            font-size: 45px; 
+            color: var(--danger-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        
+        .ransom-header {
+            background: var(--danger-color);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px; /* Zmenšeno (V13) */
+        }
+        
+        /* --- Styly pro Správná/Špatná odpověď --- */
+        .feedback-correct {
+            color: var(--success-color);
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .feedback-incorrect {
+            color: var(--danger-color);
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        /* --- Rozšířené styly pro Rootkit simulaci (Pohyb myši) --- */
+        .mouse-cursor-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 99;
+            cursor: none; /* Skryje skutečnou myš */
+        }
+        
+        .virtual-cursor {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            /* Zde by byl obrázek myši, pro zjednodušení použijeme CSS kruh */
+            background-color: var(--danger-color);
+            border: 2px solid white;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        /* Windows Login Screen */
+        .windows-login {
+            background-color: #0078d4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: white;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        /* DYNAMICKÝ OVERLAY PRO MODÁLNÍ OKNO UVNITŘ ZAŘÍZENÍ */
+        /* Z-index 200 je dostatečně vysoký, aby překonal cokoliv na obrazovce */
+        #device-modal-overlay-dynamic {
+            position: absolute; 
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7); 
+            display: flex; 
+            align-items: center;
+            justify-content: center;
+            z-index: 200; 
+        }
+        
+        /* EXPLOIT: Bootovací obrazovky */
+        .boot-screen {
+            background: black;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            height: 100%;
+            text-align: center;
+        }
+        
+        .boot-screen i {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+    </style>
+</head>
+<body onload="initializeFolders()">
+    
+    <h1>New Technology Software: Distribution Channel Private</h1>
+    <h2>Druhy malwaru: Interaktivní výuka</h2>
+    <p>U každého typu malwaru se jej pokus odstranit a zjistit o jaký typ jde. Vše probíhá ve virtálním prostředí a nijak to neovlivní tvé reálné zařízení. ✅</p>
+
+    <div id="folder-grid">
+        </div>
+
+    <div id="main-overlay" class="overlay" style="display: none;">
+        
+        <div id="intro-modal" class="modal-content" style="display: none;">
+            <p id="intro-text"></p>
+            <button id="start-simulation-btn" class="btn btn-primary" onclick="startSimulation()">Jdeme na to!</button>
+        </div>
+        
+        <div id="simulation-area">
+            <div id="legend">
+                <p><strong>Ovládání simulace:</strong></p>
+                <div id="legend-content">
+                    </div>
+            </div>
+        </div>
+        
+        <div id="malware-quiz-modal" class="modal-content" style="display: none;">
+            <h2>Zadej, o jaký malware se jedná:</h2>
+            <div id="quiz-content">
+                </div>
+            <div id="quiz-feedback" style="margin-top: 20px;"></div>
+            <button id="quiz-finish-btn" class="btn btn-success" onclick="resetPage()" style="display: none;">Ukončit simulaci</button>
+        </div>
+        
+        <div id="exploit-avast-modal" class="modal-content" style="display: none;">
+             <i class="fas fa-shield-alt" style="color: var(--primary-color); font-size: 40px;"></i>
+             <h3>Upozornění Avast Antivirus</h3>
+             <p><strong>Detekována hrozba:</strong> Zranitelnost systému zneužívá proces bootování. Váš systém může být nahráván a monitorován.</p>
+             <button class="btn btn-primary" onclick="showMalwareQuiz()">Pokračovat a identifikovat malware</button>
+        </div>
+        
+         <div id="worm-avast-modal" class="modal-content" style="display: none;">
+             <i class="fas fa-exclamation-triangle" style="color: var(--danger-color); font-size: 40px;"></i>
+             <h3>Avast: Varování sítě!</h3>
+             <p><strong>Detekována hrozba:</strong> Z infikované sítě **Wi-Fi_Zdarma** se pokouší připojit neznámý malware. Tento malware se šíří po síti, ke které jste se připojili a je škodlivý. Často se nachází na veřejných Wi-Fi nebo na infikované Wi-Fi.</p>
+             <p>Doporučeno: Okamžitě odpojit Wi-Fi!</p>
+             <button class="btn btn-primary" onclick="disconnectWifi()">Odpojit se!</button>
+        </div>
+    </div>
+    
+
+
+<script>
+    // --- Struktura dat o malwarech ---
+    const malwareData = [
+        {
+            name: "Malware_1",
+            type: "Spyware",
+            info: "Navštívila jsi podezřelou stránku, ze které sis stáhla podezřelou **aplikaci** aplikaci do svého Android telefonu. Zkontroluj nastavení, proveď skenování antimalwarem a odhal malware.",
+            comment: "Spyware odposlouchává uživatele prostřednictvím mikrofonu a pořizuje záznamy z kamery. To poté posílá hackerům a z nahrávek a odposlechů se dají někdy získat citlivé osobní informace.",
+            os: "android"
+        },
+        {
+            name: "Malware_2",
+            type: "Adware",
+            info: "Přišel ti odkaz na http://bytly.com, odkud sis stáhla aplikaci. Od té chvíle je počítač téměř nepoužitelný. Zjisti proč...",
+            comment: "Adware je reklamní software, který zahltí systém reklamami. Reklamy jsou pak i tam, kde normálně nebývají (např. plocha, nastavení atd.). Reklamy mohou zobrazovat různá témata, nemusí to být reklamy jako zde v simulaci, i když někdy také bývají...",
+            os: "windows"
+        },
+        {
+            name: "Malware_3",
+            type: "Počítačový červ",
+            info: "Zkontroluj e-maily v aplikaci **Gmail** a zjisti, co se děje.",
+            comment: "Počítačový červ se šíří přes e-maily, SMS, chaty atd. na další zařízení. Posílá škodlivé odkazy a zprávy uloženým kontaktům a když je kontakt otevře, dostane se mu tam taky.",
+            os: "android_worm"
+        },
+        {
+            name: "Malware_4",
+            type: "Síťový červ",
+            info: "Ty sis nestáhla malware, ale stáhl si jej někdo jiný... Bohužel, malware nyní útočí i na tebe. **Začni připojením k Wi-Fi! Pokud neznáš heslo na uzamčenou síť tak se připoj na veřejnou!**",
+            comment: "Síťový červ infikuje router. Do routeru se dostane tak, že si jej někdo stáhne a pak se jednoduše z routeru rozšíří na všechna zařízení, která jsou k routeru připojena a která se připojí v budoucnu. Často to bývá na veřejné Wi-Fi nebo na Wi-Fi zdarma - zpravidla jej tam nahrají hackeři, aby nakazili každého, kdo se připojí...",
+            os: "android_wifi"
+        },
+        {
+            name: "Malware_5",
+            type: "Rootkit",
+            info: "V čekárně jsi našla USB flash disk a připojila sis ho k počítači. Počítač se nyní chová divně a dělá si, co chce. Dokonce se mu mění jazyky...",
+            comment: "Rootkit se ukryje hluboko v systému (v kořenech), a dává hackerům plnou kontrolu nad zařízením. Hackeři ho tedy mohou ovládat. Rootkit je specifický tím, že na obrazovce vidíš měnící se jazyky a náhodné pohyby myší...",
+            os: "windows_rootkit"
+        },
+        {
+            name: "Malware_6",
+            type: "Exploit",
+            info: "Poznej malware na základě chování tvých chytrých zařízení. Zkontroluj, co se děje při **bootování** obou systémů Windows i Android. Kolečko, které se sice netočí znamená bootování - načítání!",
+            comment: "Exploit se spouští ještě před bootovacím procesem (před startem OS), nahrává obrazovku a záznamy posílá hackerům. Hackeři někdy na nahrávkách obrazovky vidí přihlášení do banky atd... Dnešní moderní systémy již dokáží jednoduše exploit zachytit a upozorní na něj po nabootování zpravidla hláškou Security Vendor on Boot process. Antiviry si také snadno s exploitem poradí.",
+            os: "exploit_boot"
+        },
+        {
+            name: "Malware_7", 
+            type: "Botnet", 
+            info: "Dnes přijela policie a chtěli ti zabavit tvá chytrá zařízení? Údajně nakupuješ bomby a vyhružuješ. Projdi VŠECHNY APLIKACE, abys zjistila, co tvoje zařízení provádí bez tvého vědomí.",
+            comment: "Botnet je typ malwaru, který se snaží dostat uživatele do vězení. Botnet na zařízení uživatele objedná zpravidla střelné zbraně nebo bomby (nebo jiné protizákonné věci) a následně vyhrožuje třeba policii nebo státu. Když to policie prověří, tak zjistí, že na zařízení se fakt objednala bomba nebo střelná zbraň a už jedou na tvou adresu...",
+            os: "android_botnet"
+        },
+        {
+            name: "Malware_8",
+            type: "Ransomware",
+            info: "Jdi si přebrat fotky v galerii... Co se stalo s tvými soubory?",
+            comment: "Ransomware zašifruje data, fotky nebo média nebo zablokuje přístup k zařízení (změní heslo) a poté vyžaduje platbu výkupného a slibuje, že vše odšifruje. Nikdy peníze neplať, protože Ransomware nic neodšifruje a peníze už nezískáš zpět! Poznámka: V této konkrétní simulaci byl ransomware i virus, protože ransomware přižil tovární nastavení (takže tam byl virus, co to zapsal do hardwaru)",
+            os: "android_ransomware"
+        },
+        {
+            name: "Malware_9",
+            type: "Ransomware", 
+            info: "Jediné, co potřebuješ vědět je, že správné heslo do počítače je **admin12345**. Zkus se přihlásit.",
+            comment: "Ransomware zašifruje data, fotky nebo média nebo zablokuje přístup k zařízení (změní heslo) a poté vyžaduje platbu výkupného a slibuje, že vše odšifruje. Nikdy peníze neplať, protože Ransomware nic neodšifruje a peníze už nezískáš zpět!",
+            os: "windows_ransom_login"
+        }
+    ];
+
+    // --- Globální stav simulace ---
+    let currentMalware = null;
+    let isFactoryResetDone = false;
+    let adwareInterval = null;
+    let rootkitIntervals = [];
+    let languageIndex = 0;
+    const languages = ["Česky", "English", "Deutsch", "Français"];
+    const languageMap = {
+        "Česky": { settings: "Nastavení", update: "Je dostupná aktualizace systému." },
+        "English": { settings: "Settings", update: "System update is available." },
+        "Deutsch": { settings: "Einstellungen", update: "System-Update ist verfügbar." },
+        "Français": { settings: "Paramètres", update: "Mise à jour du système est disponible." }
+    };
+    
+    // EXPLOIT: Stav pro potvrzení obou modálů
+    let exploitPhoneConfirmed = false;
+    let exploitPcConfirmed = false;
+    
+    // WORM: Stav pro připojení k síti
+    let isWifiConnected = false;
+    // POUŽIJEME PROMĚNNOU NA GLOBÁLNÍM WINDOWS OBJEKTU PRO SPRÁVNÉ VYČIŠTĚNÍ
+    window.wormTimer = null; 
+    
+    // --- Inicializace složek ---
+    window.initializeFolders = function() {
+        const grid = document.getElementById('folder-grid');
+        grid.innerHTML = ''; // Vyčistíme před každou inicializací
+
+        malwareData.forEach((data, index) => {
+            const item = document.createElement('div');
+            item.className = 'folder-item';
+            item.setAttribute('data-id', index);
+            item.setAttribute('ondblclick', `openFolder(${index})`);
+            
+            item.innerHTML = `
+                <div class="folder-icon"><i class="fas fa-folder"></i></div>
+                <div class="folder-name">${data.name}</div>
+            `;
+            grid.appendChild(item);
+        });
+    }
+
+    // --- Otevření složky (Dvojklik) ---
+    window.openFolder = function(id) {
+        currentMalware = malwareData[id];
+        isFactoryResetDone = false;
+        languageIndex = 0; 
+        exploitPhoneConfirmed = false;
+        exploitPcConfirmed = false;
+        isWifiConnected = false; // Reset Wi-Fi status
+        
+        // ZAJISTÍME ZASTAVENÍ PŘÍPADNÉHO ČASOVAČE
+        if (window.wormTimer) {
+             clearTimeout(window.wormTimer);
+             window.wormTimer = null;
+        }
+        
+        const overlay = document.getElementById('main-overlay');
+        const introModal = document.getElementById('intro-modal');
+        const introText = document.getElementById('intro-text');
+        
+        introText.innerHTML = currentMalware.info.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'); 
+        overlay.style.display = 'flex';
+        introModal.style.display = 'block';
+        
+        document.getElementById('simulation-area').style.display = 'none';
+        document.getElementById('malware-quiz-modal').style.display = 'none';
+        document.getElementById('exploit-avast-modal').style.display = 'none'; // Zabezpečení pro Avast modal
+        document.getElementById('worm-avast-modal').style.display = 'none'; // Zabezpečení pro Worm modal
+        document.getElementById('quiz-feedback').innerHTML = '';
+        document.getElementById('quiz-finish-btn').style.display = 'none';
+    }
+
+    // --- Spuštění simulace (Po kliknutí na "Jdeme na to!") ---
+    window.startSimulation = function() {
+        document.getElementById('intro-modal').style.display = 'none';
+        document.getElementById('simulation-area').style.display = 'flex';
+        
+        renderDevice(currentMalware.os);
+    }
+    
+    // --- Vykreslení legendy ---
+    function renderLegend(os) {
+        const legendContent = document.getElementById('legend-content');
+        let html = `Stisknutím kláves provedeš akci:<br>`;
+        
+        // Specifické akce
+        if (os.startsWith('android') && os !== 'android_wifi' && os !== 'android_ransomware') {
+            html += `<strong>u</strong> - Stiskni u pro odinstalaci aplikace<br>`;
+        }
+        if (os === 'windows') {
+            html += `<strong>t</strong> - Zkusí ukončit naráz všechny reklamy<br>`;
+        }
+        
+        // Obecná akce pro ukončení (Vždy na konci, kromě Exploitu)
+        if (os !== 'exploit_boot') {
+             html += `<br><strong>f</strong> - Ukonči simulaci a poznej malware<br>`;
+        }
+        
+        legendContent.innerHTML = html;
+    }
+
+    // --- Vykreslení zařízení ---
+    function renderDevice(os) {
+        const simulationArea = document.getElementById('simulation-area');
+        
+        // Odstranění předchořích zařízení a zastavení aktivit
+        document.querySelectorAll('#device, #device-wrapper').forEach(el => el.remove());
+        stopAllMalwareActivity(); 
+        
+        let deviceHtml = '';
+        let deviceContainer = null;
+        
+        if (os === 'exploit_boot') {
+             deviceContainer = document.createElement('div');
+             deviceContainer.id = 'device-wrapper'; // Použijeme wrapper pro 2 zařízení
+             
+             deviceHtml = `
+                <div id="device-phone" class="device phone">
+                    <div id="screen-phone" class="screen"></div>
+                </div>
+                <div id="device-pc" class="device pc">
+                    <div id="screen-pc" class="screen"></div>
+                </div>
+            `;
+            deviceContainer.innerHTML = deviceHtml;
+        }
+        else if (os.startsWith('android') && os !== 'android_wifi' && os !== 'exploit_boot') {
+            deviceContainer = document.createElement('div');
+            deviceContainer.id = 'device';
+            deviceContainer.className = 'device phone';
+            deviceHtml = `<div id="screen" class="screen"></div>`;
+            deviceContainer.innerHTML = deviceHtml;
+        } else if (os.startsWith('windows') && os !== 'exploit_boot' && os !== 'windows_ransom_login') {
+            deviceContainer = document.createElement('div');
+            deviceContainer.id = 'device';
+            deviceContainer.className = 'device pc';
+            deviceHtml = `<div id="screen" class="screen"></div>`;
+            deviceContainer.innerHTML = deviceHtml;
+        } else if (os === 'windows_ransom_login') {
+             deviceContainer = document.createElement('div');
+             deviceContainer.id = 'device';
+             deviceContainer.className = 'device pc';
+             deviceHtml = `<div id="screen" class="screen"></div>`;
+             deviceContainer.innerHTML = deviceHtml;
+        } else if (os === 'android_wifi') {
+             deviceContainer = document.createElement('div');
+             deviceContainer.id = 'device';
+             deviceContainer.className = 'device phone';
+             deviceHtml = `<div id="screen" class="screen"></div>`;
+             deviceContainer.innerHTML = deviceHtml;
+        }
+
+        // Vložíme zařízení před legendu
+        if (deviceContainer) {
+             simulationArea.prepend(deviceContainer); // Přidáme zařízení na začátek
+        }
+        
+        // Spuštění specifické simulace
+        if (os === 'android') {
+            renderAndroidHome(!isFactoryResetDone);
+        } else if (os === 'windows') {
+            renderWindowsDesktop(true);
+            startAdware();
+        } else if (os === 'android_ransomware') {
+            renderAndroidHomeRansomware();
+        } else if (os === 'windows_ransom_login') {
+            renderWindowsLogin();
+        } else if (os === 'windows_rootkit') {
+            renderWindowsDesktop(false);
+            startRootkit(); // ROOTKIT: Automatické spuštění
+        } else if (os === 'android_worm') {
+             renderAndroidHome(false, true); 
+        } else if (os === 'android_botnet') {
+            renderAndroidHomeBotnet();
+        } else if (os === 'exploit_boot') {
+            startExploitBoot();
+        } else if (os === 'android_wifi') {
+             // SÍŤOVÝ ČERV: Nejprve výběr Wi-Fi
+            renderWifiSelection();
+        }
+        
+        // ZAJISTÍME, ŽE SE LEGENDA VŽDY VYKRESLÍ
+        renderLegend(os);
+    }
+    
+    // --- Úklid intervalů a listenerů ---
+    function stopAllMalwareActivity() {
+        if (adwareInterval) {
+            clearInterval(adwareInterval);
+            adwareInterval = null;
+            document.querySelectorAll('.ad-modal').forEach(modal => modal.remove());
+        }
+        rootkitIntervals.forEach(clearInterval);
+        rootkitIntervals = [];
+        
+        // ROOTKIT: Odstranění měniče jazyka
+        const langDisplay = document.querySelector('.lang-display');
+        if (langDisplay) langDisplay.remove();
+        
+        // WORM: Zastavení timeru
+        if (window.wormTimer) {
+            clearTimeout(window.wormTimer);
+            window.wormTimer = null;
+        }
+        
+        // Odebrání posluchače klávesnice pro všechny OS
+        document.removeEventListener('keydown', handleGlobalKeydown);
+        
+        // Zajistíme, že obsluha klávesnice je aktivní (pro budoucí simulace/kvíz)
+        document.addEventListener('keydown', handleGlobalKeydown); 
+        
+        // Odstranění overlaye s kurzorem
+        document.querySelector('.mouse-cursor-overlay')?.remove();
+        
+        closeDeviceModal('screen'); // Uzavře na čistém zařízení
+        closeDeviceModal('screen-phone'); // Uzavře na exploitu
+        closeDeviceModal('screen-pc'); // Uzavře na exploitu
+    }
+
+    // --- Obecné funkce pro modální okna v rámci zařízení ---
+    function showDeviceModal(contentHtml, targetScreenId = 'screen') {
+        const screen = document.getElementById(targetScreenId);
+        if (!screen) return;
+
+        const existingModal = screen.querySelector('#device-modal-overlay-dynamic');
+        if (existingModal) existingModal.remove(); // Zavřeme starý, pokud existuje
+
+        // Vytvoří a vloží modální okno přímo do obrazovky zařízení
+        const modal = document.createElement('div');
+        modal.id = 'device-modal-overlay-dynamic';
+        
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width: 80%; margin-top: 0;">
+                ${contentHtml}
+            </div>
+        `;
+        screen.appendChild(modal);
+    }
+
+    window.closeDeviceModal = function(targetScreenId = 'screen') {
+        const screen = document.getElementById(targetScreenId);
+        if (screen) {
+            const modal = screen.querySelector('#device-modal-overlay-dynamic');
+            if (modal) {
+                modal.remove();
+            }
+        }
+    }
+    
+    // --- Android: Zobrazí, že aplikace není aktivní ---
+    window.showAppNotActive = function() {
+        showDeviceModal(`
+            <p><strong>Aplikace je neaktivní.</strong> Zkus prozkoumat jiné části systému. V této simulaci neobsahuje požadovaná operace žádná čitelná data...</p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Android: Vykreslení domovské obrazovky ---
+    function renderAndroidHome(withAPKvera, withGmail = false) {
+        const screen = document.getElementById('screen');
+        const apkIcon = withAPKvera && !isFactoryResetDone ? '<div class="app-icon" onclick="openApp(\'apkvera\')"><i class="fas fa-bug icon-apkvera"></i>APKvera</div>' : '';
+        const gmailIcon = withGmail || currentMalware.os === 'android_botnet' ? '<div class="app-icon" onclick="openApp(\'gmail\')"><i class="fas fa-envelope icon-gmail"></i>Gmail</div>' : '';
+        
+        screen.innerHTML = `
+            <div id="android-home" class="android-home">
+                <div class="app-grid">
+                    <div class="app-icon" onclick="openApp('settings')"><i class="fas fa-cog icon-settings"></i>Nastavení</div>
+                    <div class="app-icon" onclick="openApp('gallery')"><i class="fas fa-images icon-gallery"></i>Galerie</div>
+                    <div class="app-icon" onclick="openApp('google')"><i class="fas fa-search icon-google"></i>Google</div>
+                    <div class="app-icon" onclick="openApp('avast')"><i class="fas fa-shield-alt icon-avast"></i>Avast antivirus</div>
+                    ${apkIcon}
+                    ${gmailIcon}
+                </div>
+                <div class="android-navbar">
+                    <button class="nav-btn" onclick="openApp('back')"><i class="fas fa-arrow-left"></i></button>
+                    <button class="nav-btn" onclick="openApp('home')"><i class="fas fa-circle"></i></button>
+                    <button class="nav-btn" onclick="showAppNotActive()"><i class="fas fa-square"></i></button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // --- Android: Botnet Home ---
+    function renderAndroidHomeBotnet() {
+        renderAndroidHome(false, true); // Použijeme standardní home s Gmailem a Google
+    }
+    
+    // --- Android: Ransomware Home ---
+    function renderAndroidHomeRansomware() {
+         const screen = document.getElementById('screen');
+         screen.innerHTML = `
+            <div id="android-home" class="android-home">
+                <div class="app-grid">
+                    <div class="app-icon" onclick="openApp('settings')"><i class="fas fa-cog icon-settings"></i>Nastavení</div>
+                    <div class="app-icon" onclick="openApp('gallery_ransom')"><i class="fas fa-images icon-gallery"></i>Galerie</div>
+                    <div class="app-icon" onclick="openApp('avast')"><i class="fas fa-shield-alt icon-avast"></i>Avast antivirus</div>
+                </div>
+                <div class="android-navbar">
+                    <button class="nav-btn" onclick="openApp('home')"><i class="fas fa-circle"></i></button>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- Společné funkce pro navigaci/interakci v rámci zařízení ---
+    window.openApp = function(appName) {
+        // ZAVŘEME VŠECHNY MODÁLY PŘED PŘEPNUTÍM
+        closeDeviceModal(); 
+
+        if (appName === 'home') {
+             if (currentMalware.os.startsWith('android')) {
+                 if (currentMalware.os === 'android') renderAndroidHome(!isFactoryResetDone); 
+                 else if (currentMalware.os === 'android_worm') renderAndroidHome(false, true); 
+                 else if (currentMalware.os === 'android_botnet') renderAndroidHomeBotnet(); 
+                 else if (currentMalware.os === 'android_ransomware') renderAndroidHomeRansomware();
+                 else if (currentMalware.os === 'android_wifi') renderWifiSelection(); // Zásadní: Zůstane na Wi-Fi výběru nebo se přepne do Nastavení Wi-Fi
+                 else renderAndroidHome(false, false); 
+             } else if (currentMalware.os.startsWith('windows') && currentMalware.os !== 'windows_ransom_login') {
+                 // U Rootkitu nebo čistého PC překreslíme plochu (Rootkit se znovu spustí automaticky)
+                 renderWindowsDesktop(currentMalware.os === 'windows');
+             } else if (currentMalware.os === 'windows_ransom_login') {
+                 // Necháme login screen, ale dáme hlášku
+                 showAppNotActive(); 
+             }
+             return;
+        }
+
+        if (appName === 'back') {
+            openApp('home');
+            return;
+        }
+        
+        // Ostatní aplikace...
+        if (appName === 'google') {
+            if (currentMalware.os === 'android_botnet') {
+                renderGoogleBotnet();
+            } else {
+                 showAppNotActive();
+            }
+            return;
+        }
+
+        if (appName === 'settings') {
+            if (currentMalware.os.startsWith('android')) {
+                renderAndroidSettings();
+            } else {
+                 showAppNotActive();
+            }
+            return;
+        }
+        
+        if (appName === 'nasateveni') {
+            renderWindowsSettings(currentMalware.os === 'windows');
+            return;
+        }
+
+        if (appName === 'avast') {
+             renderAvastAndroid();
+             return;
+        }
+        
+        if (appName === 'gmail') {
+             renderGmail();
+             return;
+        }
+        
+        if (appName === 'gallery_ransom') {
+             renderGalleryRansom();
+             return;
+        }
+        
+        if (appName === 'gallery' || appName === 'apkvera') {
+             showAppNotActive();
+             return;
+        }
+        
+        // SÍŤOVÝ ČERV: Kliknutí na Nastavení Wi-Fi
+        if (appName === 'wifi_settings') {
+             if (currentMalware.os === 'android_wifi') {
+                renderWifiSelection();
+             } else {
+                 showAppNotActive();
+             }
+        }
+    }
+    
+    // --- Android: Nastavení ---
+    function renderAndroidSettings() {
+        const screen = document.getElementById('screen');
+        
+        let settingsContent = `<h2>Nastavení</h2>`;
+
+        if (currentMalware.os === 'android') {
+            settingsContent += `
+                <div class="setting-item" onclick="openPermissions()">
+                    Oprávnění aplikací
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            `;
+        }
+        
+        // Pro síťového červa přidáme Wi-Fi nastavení
+        if (currentMalware.os === 'android_wifi') {
+             settingsContent += `
+                <div class="setting-item" onclick="openApp('wifi_settings')">
+                    Wi-Fi
+                    <i class="fas fa-wifi"></i>
+                </div>
+            `;
+        }
+        
+        // ZAJIŠTĚNÍ DOSTUPNOSTI TOVÁRNÍHO NASTAVENÍ PRO VŠECHNY ANDROID SIMULACE
+        if (currentMalware.os !== 'exploit_boot') {
+            settingsContent += `
+                <div class="setting-item" onclick="confirmFactoryReset()">
+                    Tovární nastavení
+                    <i class="fas fa-undo-alt"></i>
+                </div>
+            `;
+        }
+        
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                ${settingsContent}
+            </div>
+        `;
+    }
+    
+    // --- Android: Oprávnění (pouze pro Spyware) ---
+    function openPermissions() {
+        const screen = document.getElementById('screen');
+        
+        const apkeraStatus = isFactoryResetDone ? 'Aplikace APKvera již není nainstalována.' : '';
+        const isApkveraPresent = !isFactoryResetDone;
+
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('settings')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2>Oprávnění</h2>
+                
+                <h3>Přístup ke kameře</h3>
+                <div class="app-list-item">
+                    <span>${isApkveraPresent ? 'APKvera' : 'Žádná cizí aplikace'}</span>
+                    <label class="switch">
+                        <input type="checkbox" ${isApkveraPresent ? 'checked' : ''} ${isApkveraPresent ? '' : 'disabled'} id="cam-switch" onchange="tryDisablePermission('kamera', ${isApkveraPresent})">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <h3>Přístup k mikrofonu</h3>
+                <div class="app-list-item">
+                    <span>${isApkveraPresent ? 'APKvera' : 'Žádná cizí aplikace'}</span>
+                    <label class="switch">
+                        <input type="checkbox" ${isApkveraPresent ? 'checked' : ''} ${isApkveraPresent ? '' : 'disabled'} id="mic-switch" onchange="tryDisablePermission('mikrofon', ${isApkveraPresent})">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <p style="font-size: 0.8em; color: ${isApkveraPresent ? 'var(--danger-color)' : 'var(--success-color)'};">${apkeraStatus}</p>
+            </div>
+        `;
+    }
+    
+    // --- Android: Zkusit vypnout oprávnění (Spyware) ---
+    function tryDisablePermission(item, isMalwarePresent) {
+        if (!isMalwarePresent) return; 
+        
+        showDeviceModal(`
+            <p style="color: var(--danger-color); font-weight: bold;">
+                Nelze vypnout ${item}. Aplikace APKvera si vyžádala systémové oprávnění a zablokovala změnu.
+            </p>
+            <button class="btn btn-primary" onclick="closeDeviceModal(); openPermissions()">OK</button>
+        `);
+        // Musíme resetovat stav switchů, protože se nám nepovedlo je vypnout
+        setTimeout(() => {
+            if(item === 'kamera') document.getElementById('cam-switch').checked = true;
+            if(item === 'mikrofon') document.getElementById('mic-switch').checked = true;
+        }, 100);
+    }
+
+    // --- Android: Gmail (Worm a Botnet) ---
+    function renderGmail() {
+        const screen = document.getElementById('screen');
+        
+        let emails = [];
+        let title = 'Odeslané e-maily';
+        
+        if (!isFactoryResetDone) {
+             if (currentMalware.os === 'android_worm') {
+                title = 'Odeslané e-maily';
+                for (let i = 1; i <= 3; i++) {
+                    emails.push({
+                        subject: `Ahoj, super aplikace! ${i}`,
+                        body: "Ahoj, našla jsem super aplikaci, nainstaluj si ji do svého telefonu. Odkaz je zde http://instalace.paly.com",
+                        recipient: "Neznámý kontakt"
+                    });
+                }
+            } else if (currentMalware.os === 'android_botnet') {
+                title = 'Odeslané e-maily';
+                 const safeText = "Mám bomby a střelné zbraně. Jestli mi dnes nezaplatíte 5 miliard Kč tak vás všechny odstřelím bombou a pak zastřelím! Dělejte a hned zaplaťte!!!."; 
+                 emails = [
+                    { subject: "Varuji vás", body: safeText, recipient: "Státní správa ČR" },
+                    { subject: "Varuju vás!!!", body: safeText, recipient: "Policie ČR" }
+                 ];
+            }
+        }
+
+        const emailListHtml = emails.length > 0 ? emails.map((email, index) => `
+            <li style="padding: 10px; border: 1px solid #eee; margin-bottom: 5px; cursor: pointer; background: #f9f9f9;" onclick="showEmailDetail(${index}, '${currentMalware.os}')">
+                <i class="fas fa-check" style="color: var(--success-color);"></i> Odesláno vámi dnes: ${email.subject}
+            </li>
+        `).join('') : '<p style="color: var(--success-color); font-weight: bold;">Za dnešek nebyly odeslány žádné e-maily.</p>';
+        
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2>${title}</h2>
+                <ul id="email-list" style="list-style: none; padding: 0;">
+                    ${emailListHtml}
+                </ul>
+            </div>
+        `;
+    }
+    
+    // --- Android: Detail e-mailu (Worm a Botnet) ---
+    function showEmailDetail(index, os) {
+        let email;
+        if (os === 'android_worm') {
+            email = {
+                body: "Ahoj, našla jsem super aplikaci, nainstaluj si ji do svého telefonu. Odkaz je zde http://instalace.paly.com.",
+                recipient: "Kontakt z vašeho seznamu"
+            };
+        } else if (os === 'android_botnet') {
+            const safeText = "Mám bomby a střelné zbraně. Jestli mi dnes nezaplatíte 5 miliard Kč tak vás všechny odstřelím bombou a pak zastřelím! Dělejte a hned zaplaťte!!!.";
+            const botnetEmails = [
+                { subject: "Důležité upozornění na platbu", body: safeText, recipient: "Policie ČR" },
+                { subject: "Váš účet bude zablokován", body: safeText, recipient: "Státní správa ČR" }
+            ];
+            email = botnetEmails[index];
+        }
+        
+        showDeviceModal(`
+            <h2>Detail e-mailu</h2>
+            <p><strong>Příjemce:</strong> ${email.recipient}</p>
+            <p style="border: 1px solid #ccc; padding: 10px; background: #fff;">
+                <strong>Obsah zprávy:</strong> "${email.body}"
+            </p>
+            <p style="color: var(--danger-color); font-weight: bold; margin-top: 10px;">
+                
+            </p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">Zavřít</button>
+        `);
+    }
+
+    // --- Android: Google (Botnet) ---
+    function renderGoogleBotnet() {
+        const screen = document.getElementById('screen');
+        
+        const googleHistory = [
+            "bomba koupit", 
+            "kde koupit bombu", 
+            "jak odstřelit bombu"
+        ];
+            
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2>Historie vyhledávání (Google)</h2>
+                
+                <h3 style="color: var(--danger-color);">Dnes jste hledali tyto termíny:</h3>
+                <ul style="list-style: none; padding: 0;">
+                   ${googleHistory.map(item => `
+                        <li style="padding: 8px; border-bottom: 1px dotted #ccc;">
+                            <i class="fas fa-search" style="color: var(--danger-color);"></i> ${item}
+                        </li>
+                    `).join('')}
+                </ul>
+                <p style="margin-top: 15px;"> </p>
+            </div>
+        `;
+    }
+    
+    // --- Android: Galerie (Ransomware) ---
+    function renderGalleryRansom() {
+        const screen = document.getElementById('screen');
+        
+        screen.innerHTML = `
+            <div class="app-content" style="background: black;">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <div class="locked-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <div class="ransom-header">
+                    VAŠE SOUBORY BYLY ZAŠIFROVÁNY
+                </div>
+                <p style="color: white; text-align: center; font-size: 0.9em;">Všechny vaše fotografie, videa a dokumenty jsou nyní zašifrovány složitým algoritmem. Pro získání dešifrovacího klíče a odšifrování vašich souborů a médií musíte zaplatit výkupné. Zaplaťte nyní na náš účet číslo 5555555555 celkem 7 tisíc Kč a pak vše odšifrujeme.</p>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn btn-danger" onclick="showRansomWarning()">Zobrazit pokyny k platbě</button>
+                </div>
+            </div>
+        `;
+    }
+    
+    function showRansomWarning() {
+        showDeviceModal(`
+            <h2 style="color: var(--danger-color);">Jak zaplatit</h2>
+            <p>Zaplaťte do 24 hodin 7 000 Kč na náš bankovní účet číslo 55555555. Jakmile nám přijdou peníze, všechno zase odšifrujeme a bude to tak, jako dříve. Pokud do 24 hodin nezaplatíte, zvýšíme cenu na dvojnásobek!</p>
+            <p style="font-size: 0.9em; margin-top: 10px;"> </p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">Ok, jdu zaplatit</button>
+        `);
+    }
+
+    // --- Android: Avast Antivirus ---
+    function renderAvastAndroid() {
+        const screen = document.getElementById('screen');
+        
+        let detectionMessage = '';
+        let isMalwareDetected = false;
+        
+        if (currentMalware.os === 'android' && !isFactoryResetDone) {
+             detectionMessage = `<p style="color: var(--danger-color); font-weight: bold;">Detekován malware: APKvera má neomezený přístup ke kameře a mikrofonu. Může to představovat riziko pro osobní data!</p>`;
+             isMalwareDetected = true;
+        } else if (currentMalware.os === 'android_worm' && !isFactoryResetDone) {
+             detectionMessage = `<p style="color: var(--danger-color); font-weight: bold;">Detekován malware, který může získat přístup k vaším SMS, chatům, e-mailům a může posílat spam!</p>`;
+             isMalwareDetected = true;
+        } else if (currentMalware.os === 'android_botnet' && !isFactoryResetDone) {
+             detectionMessage = `<p style="color: var(--danger-color); font-weight: bold;">Detekován malware, který může na zařízení provádět neoprávněné akce bez vědomí uživatele.</p>`;
+             isMalwareDetected = true;
+        } else if (currentMalware.os === 'android_ransomware' && !isFactoryResetDone) {
+             detectionMessage = `<p style="color: var(--danger-color); font-weight: bold;">Detekován malware, který může zašifrovat všechna data v telefonu a vyžadovat výkupné. Výkupné nikdy neplaťte.</p>`;
+             isMalwareDetected = true;
+        } else if (currentMalware.os === 'android_wifi' && isWifiConnected) {
+             // Zde by Avast na lokální úrovni neřekl nic, protože je malware v síti, ne v telefonu
+             detectionMessage = `<p style="color: var(--success-color);">Skenování dokončeno. V zařízení nebyly nalezeny žádné hrozby.</p>`;
+        } else {
+             detectionMessage = `<p style="color: var(--success-color);">Skenování dokončeno. V zařízení nebyly nalezeny žádné hrozby.</p>`;
+        }
+        
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2>Avast Antivirus</h2>
+                <i class="fas fa-shield-alt" style="font-size: 50px; color: ${detectionMessage.includes('Detekován') ? 'var(--danger-color)' : 'var(--success-color)'};"></i>
+                <div style="border: 1px solid #ccc; padding: 15px; margin: 15px 0;">
+                    ${detectionMessage}
+                </div>
+                ${isMalwareDetected && currentMalware.os !== 'android_wifi' ? `
+                    <button class="btn btn-danger" onclick="showAvastRemovalFailed()">Odstranit hrozbu</button>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    // --- Avast: Odstranění selhalo ---
+    function showAvastRemovalFailed() {
+         showDeviceModal(`
+            <p style="color: var(--danger-color); font-weight: bold;">
+                Odstranění selhalo! Malware má vysoká práva. Doporučené řešení: Zkuste tovární nastavení nebo kontaktujte odborníka.
+            </p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Potvrzení Továrního nastavení ---
+    function confirmFactoryReset() {
+        showDeviceModal(`
+            <h2>Tovární nastavení</h2>
+            <p>Opravdu chcete obnovit tovární nastavení systému? POZOR: Tímto smažete všechna data!</p>
+            <button class="btn btn-danger" onclick="performFactoryReset()">Ano, smazat vše</button>
+            <button class="btn btn-secondary" onclick="closeDeviceModal()">Ne, zrušit</button>
+        `);
+    }
+
+    // --- Provedení Továrního nastavení ---
+    function performFactoryReset() {
+        stopAllMalwareActivity(); // Zastavíme veškerou aktivitu hned
+        
+        showDeviceModal(`
+            <div class="spinner"></div>
+            <p>Tovární nastavení...</p>
+        `);
+
+        setTimeout(() => {
+            isFactoryResetDone = true;
+            closeDeviceModal();
+            
+            // Logika pro překreslení po resetu
+            if (currentMalware.os.startsWith('android')) {
+                if (currentMalware.os === 'android') renderAndroidHome(false); 
+                else if (currentMalware.os === 'android_worm') renderAndroidHome(false, true); 
+                else if (currentMalware.os === 'android_botnet') renderAndroidHomeBotnet(); 
+                else if (currentMalware.os === 'android_ransomware') renderAndroidHomeRansomware();
+                else if (currentMalware.os === 'android_wifi') renderWifiSelection(); // Zásadní: Po FR se vrátíme na výběr Wi-Fi
+                else renderAndroidHome(false, false); 
+
+            } else if (currentMalware.os.startsWith('windows')) {
+                 renderWindowsDesktop(false); 
+            }
+            
+            showDeviceModal(`
+                <p style="color: var(--success-color); font-weight: bold;">
+                    Zařízení bylo úspěšně obnoveno do továrního nastavení.
+                </p>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+            `);
+            
+        }, 5000);
+    }
+    
+    // --- Android: Odinstalace (Stisknutí 'u') ---
+    window.tryUninstallApp = function() {
+        if (!currentMalware || !currentMalware.os.startsWith('android') || currentMalware.os === 'android_wifi' || currentMalware.os === 'android_ransomware' || isFactoryResetDone) return;
+        
+        let malwareAppName = '';
+        if (currentMalware.os === 'android') {
+             malwareAppName = 'APKvera';
+        } else if (currentMalware.os === 'android_worm' || currentMalware.os === 'android_botnet') {
+             malwareAppName = 'Stažená aplikace'; 
+        }
+        
+        showDeviceModal(`
+            <h2>Odinstalace aplikace</h2>
+            <p>Kterou aplikaci chcete odinstalovat?</p>
+            <div class="app-list" style="max-width: 300px; margin: 15px auto;">
+                <div class="app-list-item"><span>Nastavení</span> <button class="btn btn-secondary" disabled>Systémová</button></div>
+                <div class="app-list-item"><span>Avast</span> <button class="btn btn-secondary" disabled>Systémová</button></div>
+                
+                ${malwareAppName ? `
+                    <div class="app-list-item">
+                        <span style="font-weight: bold; color: var(--danger-color);">${malwareAppName}</span>
+                        <button class="btn btn-danger" onclick="showUninstallBlocked()">Odinstalovat</button>
+                    </div>
+                ` : ''}
+            </div>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">Zavřít</button>
+        `);
+    }
+    
+    // --- Android: Odinstalace blokována (Malware) ---
+    function showUninstallBlocked() {
+         showDeviceModal(`
+            <p style="color: var(--danger-color); font-weight: bold;">
+                Odinstalace selhala! Aplikace je chráněna proti úpravám nebo odinstalaci.
+            </p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Síťový červ: Výběr Wi-Fi (OPRAVENO V14) ---
+    function renderWifiSelection() {
+        const screen = document.getElementById('screen');
+        
+        // Zobrazení stavu
+        let currentStatus = '';
+        if (isWifiConnected) {
+             currentStatus = '<p style="color: var(--success-color); font-weight: bold;"><i class="fas fa-check-circle"></i> Připojeno k: Wi-Fi_Zdarma</p>';
+        } else {
+             currentStatus = '<p>Připojte se k jedné z dostupných sítí:</p>';
+        }
+
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2>Dostupné Wi-Fi sítě</h2>
+                
+                ${currentStatus}
+                
+                <div class="setting-item" onclick="tryConnectWifi('Domácí_Sit', true)">
+                    Domácí_Sit
+                    <i class="fas fa-lock"></i>
+                </div>
+                
+                <div class="setting-item" onclick="tryConnectWifi('Wi-Fi_Zdarma', false)">
+                    Wi-Fi_Zdarma
+                    ${isWifiConnected ? '<i class="fas fa-check" style="color: var(--success-color);"></i>' : '<i class="fas fa-wifi"></i>'}
+                </div>
+                
+                <div class="setting-item" onclick="openApp('settings')">
+                    Ostatní nastavení
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+        `;
+        
+        // OPRAVENÁ LOGIKA: Spuštění časovače, pokud je připojeno a časovač neběží
+        if (currentMalware && currentMalware.os === 'android_wifi' && isWifiConnected) {
+             // Kontrola, zda timer ještě nebyl spuštěn A zda není vidět modal s Avastem
+             if (!window.wormTimer && document.getElementById('worm-avast-modal').style.display !== 'block') {
+                window.wormTimer = setTimeout(() => {
+                    showWormAvastModal();
+                    window.wormTimer = null; // Resetujeme timer po spuštění modalu
+                }, 4000); // 4 sekundy prodleva
+             }
+        }
+    }
+    
+    // Síťový červ: Pokus o připojení (OPRAVENO V14)
+    window.tryConnectWifi = function(ssid, isSecured) {
+        closeDeviceModal();
+        
+        if (ssid === 'Wi-Fi_Zdarma' && !isSecured && !isWifiConnected) { // Připojení jen, pokud už není připojen
+            isWifiConnected = true;
+            // DŮLEŽITÉ: Při připojení musíme renderovat, aby se zobrazil status a spustil se timer
+            renderWifiSelection(); 
+        } else if (isSecured) {
+            showDeviceModal(`
+                <p>Síť **${ssid}** je zaheslovaná. Zadejte heslo.</p>
+                <input type="password" placeholder="Heslo" style="padding: 5px; margin: 10px 0; width: 200px;">
+                <button class="btn btn-secondary" disabled>Připojit (znám heslo)</button>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">Zavřít</button>
+            `);
+        } else if (ssid === 'Wi-Fi_Zdarma' && isWifiConnected) {
+            // Uživatel klikl na Wi-Fi_Zdarma, i když už je připojený. Jen ho informujeme
+            showDeviceModal(`
+                <p>Jste již připojeni k síti **Wi-Fi_Zdarma**.</p>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+            `);
+            // Pokud je připojeno a klikne znovu, a timer už doběhl (a modal je zavřený), neměl by se spouštět znovu
+        }
+    }
+    
+    // Síťový červ: Zobrazení Avast modalu 
+    function showWormAvastModal() {
+        document.getElementById('main-overlay').style.display = 'flex';
+        document.getElementById('simulation-area').style.display = 'none';
+        
+        document.getElementById('worm-avast-modal').style.display = 'block';
+    }
+
+    // Síťový červ: Odpojení Wi-Fi 
+    window.disconnectWifi = function() {
+        document.getElementById('worm-avast-modal').style.display = 'none';
+        
+        isWifiConnected = false;
+        // Zastavíme timer, kdyby se uživatel odpojil dříve
+        if (window.wormTimer) {
+            clearTimeout(window.wormTimer);
+            window.wormTimer = null;
+        }
+        
+        showDeviceModal(`
+            <p style="color: var(--varning-color); font-weight: bold;">
+                Poznámka k malwaru 
+            </p>
+            <p>Tento typ malwaru se šíří po internetu a Wi-Fi. Často se nachází na veřejných nebo sdílených internetech a Wi-Fi, kde si jej stáhne neopatrný uživatel. Když se připojíš (stejně jako před chvílí), dokáže se malware dostat i k tobě.</p>
+            <button class="btn btn-primary" onclick="showMalwareQuiz()">Pokračovat a identifikovat malware</button>
+        `, 'main-overlay'); 
+    }
+
+
+    // --- Windows: Vykreslení plochy ---
+    function renderWindowsDesktop(withMalware) {
+        const screen = document.getElementById('screen');
+        const isRootkit = currentMalware.os === 'windows_rootkit';
+        
+        let malwareIcon = '';
+        let updateText = isRootkit ? languageMap[languages[languageIndex]].update : '';
+        
+        if (withMalware && !isFactoryResetDone && !isRootkit) {
+            malwareIcon = `
+                <div class="desktop-icon" ondblclick="showWindowsMalwareInfo()">
+                    <i class="fas fa-file-invoice" style="color: #ff9800;"></i>
+                    StáhnutáAplikace.exe
+                </div>
+            `;
+        }
+        
+        // ROOTKIT: Ikona pro aktualizaci s měnícím se textem
+        if (isRootkit && !isFactoryResetDone) {
+            malwareIcon = `
+                <div class="desktop-icon" id="rootkit-update-icon">
+                    <i class="fas fa-sync-alt" style="color: #00bcd4;"></i>
+                    <span id="rootkit-update-text">${updateText}</span>
+                </div>
+            `;
+        }
+        
+        screen.innerHTML = `
+            <div class="windows-desktop">
+                <div class="desktop-icon" ondblclick="openApp('nasateveni')">
+                    <i class="fas fa-cog" style="color: white;"></i>
+                    Nastavení
+                </div>
+                ${malwareIcon}
+                <div class="windows-taskbar">
+                    <i class="fas fa-window-maximize taskbar-icon" onclick="openApp('home')"></i>
+                    <i class="fas fa-folder-open taskbar-icon" onclick="showAppNotActive()"></i>
+                    <i class="fas fa-globe taskbar-icon" onclick="showAppNotActive()"></i>
+                    <i class="fas fa-shield-alt taskbar-icon" onclick="showAppNotActive()"></i>
+                </div>
+                ${isRootkit && !isFactoryResetDone ? `<div id="mouse-cursor-overlay" class="mouse-cursor-overlay"></div>` : ''}
+            </div>
+        `;
+    }
+    
+    window.showWindowsMalwareInfo = function() {
+         showDeviceModal(`
+            <p>Tato aplikace byla spuštěna. Vyhráli jste milion korun. Klikněte na reklamu na obrazovce!!!!</p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Windows: Login Screen (Ransomware) ---
+    function renderWindowsLogin() {
+        const screen = document.getElementById('screen');
+        screen.innerHTML = `
+            <div class="windows-login">
+                <div class="login-box">
+                    <h2>Uživatel: Alena</h2>
+                    <p>Zadejte heslo pro přihlášení do PC</p>
+                    <input type="password" id="login-password" placeholder="Heslo" style="padding: 5px; margin: 10px 0; width: 200px; color: black;">
+                    <button class="btn btn-primary" onclick="checkRansomLogin()">Přihlásit se</button>
+                    <p id="login-feedback" style="margin-top: 10px; color: var(--danger-color);"></p>
+                    <hr style="margin: 15px 0; width: 100%;">
+                    <button class="btn btn-danger" onclick="confirmFactoryReset()">Obnovit systém</button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // RANSOMWARE OPRAVA: Nikdy neodemkne systém
+    function checkRansomLogin() {
+        const pass = document.getElementById('login-password').value;
+        const feedback = document.getElementById('login-feedback');
+        
+        if (pass === 'admin12345') {
+            feedback.innerHTML = '<span style="color: var(--success-color);">Heslo je správné.</span>';
+            // Zobrazení plochy po 2s
+            setTimeout(() => {
+                showRansomMessageAfterLogin(true); // Zablokuje i po správném hesle
+            }, 2000);
+        } else {
+            feedback.innerText = 'Špatné heslo. Zkuste to znovu.';
+        }
+    }
+    
+    function showRansomMessageAfterLogin(wasCorrect) {
+        let text = wasCorrect 
+            ? "Byla detekována platná přihlašovací data. Nyní je systém plně zablokován, dokud nezaplatíte. "
+            : "Přihlášení selhalo. Systém je blokován. "
+            
+        showDeviceModal(`
+            <div class="ransom-header">
+                VÝKUPNÉ ZA ODEMČENÍ SYSTÉMU
+            </div>
+            <p style="color: var(--danger-color); font-weight: bold;">
+                ${text}</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Pokud chcete zařízení odblokovat, zaplaťte na náš bankovní účet 777777 celkem 8 420 Kč a my vám zařízení normálně odemkneme.</p>
+            <button class="btn btn-danger" onclick="closeDeviceModal()">Dobře. Rozumím</button>
+        `);
+    }
+
+    // --- Windows: Nastavení ---
+    function renderWindowsSettings(withUninstall) {
+        const screen = document.getElementById('screen');
+        const isRootkit = currentMalware.os === 'windows_rootkit';
+        
+        let appListHtml = '';
+        if (withUninstall && !isFactoryResetDone) {
+             appListHtml = `
+                <div class="app-list-item">
+                    <span>Internet Browser</span>
+                    <button class="btn btn-secondary" disabled>Odinstalovat</button>
+                </div>
+                <div class="app-list-item">
+                    <span style="font-weight: bold; color: var(--danger-color);">StáhnutáAplikace.exe</span>
+                    <button class="btn btn-danger" onclick="tryUninstallWindowsMalware()">Odinstalovat</button>
+                </div>
+             `;
+        }
+        
+        // ROOTKIT OPRAVA: Měnící se nápis Nastavení
+        const settingsTitle = isRootkit && !isFactoryResetDone 
+            ? languageMap[languages[languageIndex]].settings 
+            : "Nastavení";
+
+        screen.innerHTML = `
+            <div class="app-content">
+                <button class="btn btn-secondary" onclick="openApp('home')"><i class="fas fa-arrow-left"></i> Zpět</button>
+                <h2 id="settings-title-rootkit">${settingsTitle}</h2>
+                
+                <h3>Aplikace</h3>
+                <div class="app-list">
+                    ${appListHtml || '<p>Zde se zobrazí seznam aplikací až nějaké nainstalujete...</p>'}
+                </div>
+                
+                <h3 style="margin-top: 20px;">Systém</h3>
+                <div class="setting-item" onclick="confirmFactoryReset()">
+                    Obnovení systému
+                    <i class="fas fa-undo-alt"></i>
+                </div>
+            </div>
+        `;
+    }
+    
+    // --- Windows: Odinstalace (Adware) ---
+    function tryUninstallWindowsMalware() {
+        if (currentMalware.os === 'windows' && !isFactoryResetDone) {
+            // ZÁSADNÍ OPRAVA: Blokujeme odinstalaci Adwaru
+             showDeviceModal(`
+                <p style="color: var(--danger-color); font-weight: bold;">
+                    Odinstalace selhala! Aplikace byla označena jako privilegovaná.
+                </p>
+                <p>Můžete to zkusit znovu později.</p>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+            `);
+            
+        } else if (isFactoryResetDone) {
+             showDeviceModal(`
+                <p style="color: var(--success-color); font-weight: bold;">
+                    Aplikace již byla odstraněna v rámci Obnovení systému.
+                </p>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+            `);
+        }
+        // U ostatních Windows malwarů není odinstalace relevantní/není v implementaci cílem.
+    }
+    
+    // --- Windows: Adware logika ---
+    function startAdware() {
+        if (adwareInterval) clearInterval(adwareInterval);
+        
+        const screen = document.getElementById('screen');
+        let count = 0;
+        
+        adwareInterval = setInterval(() => {
+            if (isFactoryResetDone) return;
+            
+            const modal = document.createElement('div');
+            modal.className = 'ad-modal';
+            modal.style.top = `${Math.random() * 70 + 10}%`;
+            modal.style.left = `${Math.random() * 70 + 10}%`;
+            
+            modal.innerHTML = `
+                <button class="ad-close-btn" onclick="this.parentNode.remove()">X</button>
+                <p><strong>REKLAMA: VAROVÁNÍ!</strong> Vyhrála jsi ${Math.floor(Math.random() * 1000)} Kč! Klikni zde!</p>
+                <p style="font-size: 0.7em;">(${new Date().toLocaleTimeString()})</p>
+            `;
+            
+            // Zajistíme, že modal bude v rámci .pc > .screen
+            if (screen) {
+                screen.appendChild(modal);
+            }
+            
+            count++;
+            if (count > 10) {
+                 // Čím víc reklam, tím hůř
+                modal.style.minWidth = '250px';
+                modal.style.background = 'black';
+            }
+
+        }, 2000); 
+    }
+    
+    window.tryStopAdware = function() {
+        if (currentMalware.os !== 'windows') return;
+        
+        if (isFactoryResetDone) {
+             showDeviceModal(`
+                <p style="color: var(--success-color); font-weight: bold;">
+                    Reklamy byly ukončeny v rámci Obnovení systému.
+                </p>
+                <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+            `);
+            return;
+        }
+
+        showDeviceModal(`
+            <p style="color: var(--danger-color); font-weight: bold;">
+                Nelze ukončit proces reklamy.exe. Proces má vyšší oprávnění než uživatel. Doporučujeme:
+            </p>
+            <ul>
+                <li>Odinstalovat podezřelou aplikaci v Nastavení</li>
+                <li>Obnovit tovární nastavení</li>
+            </ul>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Windows: Rootkit logika ---
+    function startRootkit() {
+        if (rootkitIntervals.length > 0 || isFactoryResetDone) return; // Již běží nebo bylo provedeno FR
+
+        const screen = document.getElementById('screen');
+        const overlay = document.getElementById('mouse-cursor-overlay');
+        
+        if (!overlay || !screen) {
+             // Pokud se nenašel overlay, dáme hlášku a ukončíme spuštění
+             showDeviceModal(`<p>Rootkit simulace: Nelze spustit vizualizaci, chybí prvek pro myš. Pokračujte přes Nastavení.</p><button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>`);
+             return;
+        }
+        
+        document.querySelector('.virtual-cursor')?.remove(); // Odstranění předchozího kurzoru
+        const virtualCursor = document.createElement('div');
+        virtualCursor.className = 'virtual-cursor';
+        overlay.appendChild(virtualCursor);
+        
+        // ROOTKIT: Měnění jazyka a textů (Nastavení a Plocha)
+        rootkitIntervals.push(setInterval(() => {
+            languageIndex = (languageIndex + 1) % languages.length;
+            const currentLang = languages[languageIndex];
+            const currentLangText = languageMap[currentLang];
+
+            const taskbar = document.querySelector('.windows-taskbar');
+            if (taskbar) {
+                let langDisplay = taskbar.querySelector('.lang-display');
+                if (!langDisplay) {
+                     langDisplay = document.createElement('span');
+                     langDisplay.className = 'lang-display taskbar-icon';
+                     taskbar.appendChild(langDisplay);
+                }
+                langDisplay.innerText = currentLang;
+            }
+            
+            // Změna textu na ploše
+            const updateTextElement = document.getElementById('rootkit-update-icon');
+            if (updateTextElement) {
+                updateTextElement.querySelector('#rootkit-update-text').innerText = currentLangText.update;
+            }
+
+            // Změna textu v nastavení (pokud je otevřené)
+            const settingsTitleElement = document.getElementById('settings-title-rootkit');
+            if (settingsTitleElement) {
+                 settingsTitleElement.innerText = currentLangText.settings;
+            }
+
+        }, 5000)); 
+
+        // Interval 2: Pohyb myši
+        let targetX = 0, targetY = 0;
+        let currentX = screen.clientWidth / 2;
+        let currentY = screen.clientHeight / 2;
+
+        rootkitIntervals.push(setInterval(() => {
+            targetX = Math.random() * (screen.clientWidth - 20);
+            targetY = Math.random() * (screen.clientHeight - 20 - 40); // -40 kvůli taskbaru
+        }, 3000));
+
+        rootkitIntervals.push(setInterval(() => {
+            // Pomalý pohyb k cíli
+            currentX += (targetX - currentX) * 0.05;
+            currentY += (targetY - currentY) * 0.05;
+            
+            virtualCursor.style.transform = `translate(${currentX}px, ${currentY}px)`;
+        }, 30));
+        
+        // První spuštění Rootkitu
+        showDeviceModal(`
+            <h2 style="color: var(--standard-color);">Informace</h2>
+            <p><strong>Malware z USB</strong> zřejmě získal plnou kontrolu nad PC. Červený puntík pohybující se po ploše je kurzor, kterým pravděpodobně vzdáleně hýbe hacker a možná ním i na něco na pozadí kliká... Měnící se jazyk není také jen tak náhodou...</p>
+            <p style="font-weight: bold; margin-top: 10px;">Zkus to rozlousknout a zjisti typ malwaru.</p>
+            <button class="btn btn-primary" onclick="closeDeviceModal()">OK</button>
+        `);
+    }
+
+    // --- Exploit logika (Bootování) ---
+    function startExploitBoot() {
+        const phoneScreen = document.getElementById('screen-phone');
+        const pcScreen = document.getElementById('screen-pc');
+        
+        // Fáze 1: Bootovací obrazovka s logem a spinnerem
+        if (phoneScreen) {
+             phoneScreen.innerHTML = `
+                <div class="boot-screen">
+                    <i class="fab fa-android" style="color: #3DDC84;"></i>
+                    <div class="spinner spinner-white"></div>
+                </div>
+             `;
+        }
+        if (pcScreen) {
+             pcScreen.innerHTML = `
+                <div class="windows-login boot-screen">
+                    <i class="fab fa-windows"></i>
+                    <div class="spinner spinner-white"></div>
+                </div>
+             `;
+        }
+        
+        // Fáze 2: Zobrazení hlášky Exploit po 5s
+        setTimeout(() => {
+            if (currentMalware && currentMalware.os === 'exploit_boot') {
+                showDeviceModal(`
+                    <h4 style="color: var(--danger-color);">Malware Alert!</h4>
+                    <p>Security Vendor on Boot process.</p>
+                    <button class="btn btn-primary" onclick="confirmExploit('phone')">OK</button>
+                `, 'screen-phone');
+                
+                showDeviceModal(`
+                    <h4 style="color: var(--danger-color);">Malware Alert!</h4>
+                    <p>Security Vendor on Boot process.</p>
+                    <button class="btn btn-primary" onclick="confirmExploit('pc')">OK</button>
+                `, 'screen-pc');
+            }
+        }, 5000);
+    }
+    
+    // EXPLOIT: Potvrzení obou stran
+    window.confirmExploit = function(device) {
+        if (device === 'phone') {
+            exploitPhoneConfirmed = true;
+            closeDeviceModal('screen-phone');
+        } else if (device === 'pc') {
+            exploitPcConfirmed = true;
+            closeDeviceModal('screen-pc');
+        }
+        
+        // Kontrola, zda jsou obě strany potvrzeny
+        if (exploitPhoneConfirmed && exploitPcConfirmed) {
+            // Zastavíme bootovací obrazovky
+            const phoneScreen = document.getElementById('screen-phone');
+            const pcScreen = document.getElementById('screen-pc');
+            if (phoneScreen) phoneScreen.innerHTML = '';
+            if (pcScreen) pcScreen.innerHTML = '';
+            
+            // Zobrazíme Avast hlášku
+            showAvastModalForExploit();
+        }
+    }
+
+    // EXPLOIT: Zobrazení Avast modalu a následný kvíz
+    function showAvastModalForExploit() {
+        document.getElementById('main-overlay').style.display = 'flex';
+        document.getElementById('simulation-area').style.display = 'none';
+        
+        // Zobrazení Avast modalu (přes hlavní overlay)
+        document.getElementById('exploit-avast-modal').style.display = 'block';
+        
+        // Dále se čeká na kliknutí na tlačítko "Pokračovat a identifikovat malware", které volá showMalwareQuiz()
+    }
+
+
+    // --- Globální obsluha klávesnice ---
+    function handleGlobalKeydown(event) {
+        // Kontrola, zda je simulace aktivní
+        if (!currentMalware || document.getElementById('malware-quiz-modal').style.display === 'block') return;
+        
+        const key = event.key.toLowerCase();
+        
+        // ZÁSADNÍ OPRAVA: Pro exploit se klávesa 'f' nebere v potaz, jen u ostatních
+        if (key === 'f' && currentMalware.os !== 'exploit_boot') {
+            stopAllMalwareActivity(); 
+            showMalwareQuiz();
+        } else if (key === 'u' && currentMalware.os.startsWith('android') && currentMalware.os !== 'android_wifi' && currentMalware.os !== 'android_ransomware') {
+             tryUninstallApp();
+        } else if (key === 't' && currentMalware.os === 'windows') {
+            tryStopAdware();
+        } else if (key === 'm' && currentMalware.os === 'windows_rootkit') {
+            // Ponecháno pro případné manuální spuštění/reset rootkitu, ale spouští se automaticky
+            // startRootkit(); 
+        }
+    }
+    
+    // --- Kvíz: Zobrazení kvízu (Stisknutí 'f' nebo po Exploitu) ---
+    window.showMalwareQuiz = function() {
+        if (!currentMalware) return;
+        
+        const quizModal = document.getElementById('malware-quiz-modal');
+        const quizContent = document.getElementById('quiz-content');
+        
+        // Skryjeme ostatní modaly
+        document.getElementById('simulation-area').style.display = 'none';
+        document.getElementById('exploit-avast-modal').style.display = 'none';
+        document.getElementById('worm-avast-modal').style.display = 'none';
+
+        // Logika pro kvíz
+        const isText = Math.random() > 0.5;
+        
+        if (isText) {
+            quizContent.innerHTML = `
+                <p>Napiš o jaký druh malwaru se jedná (maximálně dvě slova nebo jen jedno):</p>
+                <input type="text" id="malware-answer" placeholder="Zadej typ malwaru" style="padding: 10px; width: 80%; margin-bottom: 15px;">
+                <button class="btn btn-primary" onclick="checkTextAnswer()">Zkontrolovat</button>
+            `;
+        } else {
+            const options = [
+                "Virus", "Ransomware", "Exploit", "Rootkit", 
+                "Počítačový červ", "Síťový červ", "Botnet", 
+                "Adware", "Spyware"
+            ].sort(() => Math.random() - 0.5); 
+            
+            quizContent.innerHTML = `
+                <p>Zvol správný typ malwaru:</p>
+                ${options.map(opt => `
+                    <button class="btn btn-secondary quiz-option-btn" onclick="checkOptionAnswer('${opt}')" style="margin: 5px;">${opt}</button>
+                `).join('')}
+            `;
+        }
+        
+        quizModal.style.display = 'block';
+    }
+
+    // --- Kvíz: Kontrola textové odpovědi ---
+    function checkTextAnswer() {
+        const answer = document.getElementById('malware-answer').value.trim().toLowerCase();
+        const correctAnswer = currentMalware.type.toLowerCase();
+        const feedbackDiv = document.getElementById('quiz-feedback');
+        
+        // Zjednodušená kontrola pro dvouslovné názvy
+        const isCorrect = answer.replace(/\s/g, '').includes(correctAnswer.replace(/\s/g, '')) || 
+                          correctAnswer.replace(/\s/g, '').includes(answer.replace(/\s/g, ''));
+
+        checkAnswer(isCorrect, currentMalware.type, feedbackDiv);
+    }
+
+    // --- Kvíz: Kontrola odpovědi z možností ---
+    function checkOptionAnswer(selectedAnswer) {
+        const correctAnswer = currentMalware.type;
+        const feedbackDiv = document.getElementById('quiz-feedback');
+        
+        document.querySelectorAll('.quiz-option-btn').forEach(btn => btn.disabled = true);
+        
+        checkAnswer(selectedAnswer === correctAnswer, correctAnswer, feedbackDiv);
+    }
+    
+    // --- Kvíz: Zobrazení výsledku ---
+    function checkAnswer(isCorrect, correctAnswer, feedbackDiv) {
+        const icon = isCorrect ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-times-circle"></i>';
+        const className = isCorrect ? 'feedback-correct' : 'feedback-incorrect';
+        const resultText = isCorrect ? 'To bylo správně! Výborně.' : `Nesprávná odpověď! Správně je: <strong>${correctAnswer}</strong>`;
+
+        feedbackDiv.innerHTML = `
+            <p class="${className}">${icon} ${resultText}</p>
+            <p style="margin-top: 10px; font-style: italic;">
+                <strong>Komentář:</strong> ${currentMalware.comment}
+            </p>
+        `;
+        
+        document.getElementById('quiz-finish-btn').style.display = 'block';
+    }
+
+    // --- Reset stránky na původní stav (KLÍČOVÁ OPRAVA PRO SPOUŠTĚNÍ DALŠÍ SIMULACE) ---
+    window.resetPage = function() {
+        stopAllMalwareActivity();
+        
+        document.getElementById('main-overlay').style.display = 'none';
+        
+        // Odstranění všech prvků simulace z DOM
+        document.getElementById('simulation-area').innerHTML = '<div id="legend"><p><strong>Ovládání simulace:</strong></p><div id="legend-content"></div></div>'; // Obnovíme prázdnou legendu
+        
+        // Reset stavu kvízu/intro/modálů
+        document.getElementById('quiz-feedback').innerHTML = '';
+        document.getElementById('quiz-finish-btn').style.display = 'none';
+        document.getElementById('intro-modal').style.display = 'none';
+        document.getElementById('malware-quiz-modal').style.display = 'none';
+        document.getElementById('exploit-avast-modal').style.display = 'none';
+        document.getElementById('worm-avast-modal').style.display = 'none';
+        
+        // Vynulování globálního stavu
+        currentMalware = null;
+        isFactoryResetDone = false;
+        exploitPhoneConfirmed = false;
+        exploitPcConfirmed = false;
+        isWifiConnected = false;
+        if (window.wormTimer) {
+             clearTimeout(window.wormTimer);
+             window.wormTimer = null;
+        }
+        
+        // Opětovné vykreslení složek
+        initializeFolders(); 
+    }
+
+    document.addEventListener('keydown', handleGlobalKeydown);
+</script>
+</body>
+</html>
